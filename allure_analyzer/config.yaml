@@ -1,0 +1,115 @@
+# Конфигурация классификации ошибок
+
+classification_rules:
+  # Дефекты приложения
+  application_defects:
+    # Assertion failures
+    - pattern: 'expected.*but\s+(was|found|got)'
+      category: 'Assertion Error'
+      priority: 'high'
+    
+    - pattern: 'ComparisonFailure|AssertionError'
+      category: 'Assertion Error'
+      priority: 'high'
+    
+    # HTTP ошибки сервера
+    - pattern: 'HTTP.*50[0-9]|Internal Server Error|Service Unavailable|Gateway Timeout'
+      category: 'Server Error'
+      priority: 'critical'
+    
+    # HTTP ошибки клиента
+    - pattern: 'HTTP.*40[0-9]|Not Found|Forbidden|Unauthorized|Bad Request'
+      category: 'HTTP Client Error'
+      priority: 'high'
+    
+    # Элементы UI недоступны
+    - pattern: 'element.*not.*visible|element.*not.*clickable|is not clickable at point'
+      category: 'UI Element Not Available'
+      priority: 'medium'
+    
+    # Timeout ожидания элемента
+    - pattern: 'timeout.*waiting|element.*does not appear|Timed out waiting|element.*is not found'
+      category: 'Timeout - Element Not Loaded'
+      priority: 'medium'
+    
+    # Ожидаемый текст не найден
+    - pattern: 'text\s+`.*`\s+does not exist|Text.*not found|Expected text.*not present'
+      category: 'Expected Text Not Found'
+      priority: 'high'
+    
+    # Несоответствие количества элементов
+    - pattern: 'number of.*is equal to `\d+`.*but was `\d+`|Expected.*elements but found'
+      category: 'Element Count Mismatch'
+      priority: 'medium'
+    
+    # Visual regression
+    - pattern: 'baseline.*does not match|Visual.*difference detected|Screenshot comparison failed'
+      category: 'Visual Regression'
+      priority: 'low'
+    
+    # Database/API errors
+    - pattern: 'SQLException|Database.*error|Query.*failed'
+      category: 'Database Error'
+      priority: 'high'
+    
+    - pattern: 'API.*error|REST.*failed|Response.*invalid'
+      category: 'API Error'
+      priority: 'high'
+
+  # Проблемы тестов
+  test_issues:
+    # Неправильные локаторы
+    - pattern: 'NoSuchElementException|Unable to locate element|InvalidSelectorException|Invalid xpath'
+      category: 'Invalid Locator'
+      priority: 'high'
+    
+    # Проблемы синхронизации
+    - pattern: 'StaleElementReferenceException|element is not attached to the page|Element reference is stale'
+      category: 'Synchronization Issue'
+      priority: 'high'
+    
+    # Проблемы с данными теста
+    - pattern: 'Variable.*not found|VariableNotFoundException|is not initialized|undefined variable'
+      category: 'Test Data Issue'
+      priority: 'high'
+    
+    # Null pointer
+    - pattern: 'NullPointerException|Cannot invoke.*null|null reference'
+      category: 'Null Pointer - Test Logic Error'
+      priority: 'high'
+    
+    # Отсутствующие ресурсы
+    - pattern: 'FileNotFoundException|No such file or directory|Resource.*not found'
+      category: 'Missing Test Resource'
+      priority: 'medium'
+    
+    # Проблемы с окружением
+    - pattern: 'ConnectionRefusedError|Connection refused|Network error|Timeout.*connection'
+      category: 'Environment/Network Issue'
+      priority: 'medium'
+    
+    # Отсутствующие step definitions
+    - pattern: 'Step.*is not found|composite step.*not found|No step definition|Undefined step'
+      category: 'Missing Step Definition'
+      priority: 'high'
+    
+    # Проблемы с конфигурацией
+    - pattern: 'Configuration.*error|Property.*not set|Invalid configuration'
+      category: 'Configuration Issue'
+      priority: 'medium'
+    
+    # Browser/Driver issues
+    - pattern: 'WebDriverException|Browser.*crashed|Driver.*error|Session.*closed'
+      category: 'Browser/Driver Issue'
+      priority: 'medium'
+
+# Дополнительные настройки
+settings:
+  # Приоритет, если не удалось классифицировать
+  default_priority: 'medium'
+  
+  # Включить детальное логирование
+  verbose_logging: false
+  
+  # Лимит символов для preview ошибки
+  error_preview_length: 150

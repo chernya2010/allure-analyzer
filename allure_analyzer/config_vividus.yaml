@@ -1,0 +1,222 @@
+# Кастомная конфигурация для VIVIDUS-специфичных ошибок
+
+classification_rules:
+  # 100% Дефекты приложения - явные баги, требующие багрепортов
+  definite_defects:
+    # VIVIDUS dropdown/autocomplete не отображаются - КРИТИЧНЫЙ БАГ
+    # ВАЖНО: В ошибке сначала идёт "Expected condition failed", ПОТОМ "autocomplete" в xpath
+    - pattern: 'Expected condition failed.*waiting for visibility.*(?:autocomplete|dropdown)'
+      category: 'Dropdown/Autocomplete Not Displayed'
+      priority: 'critical'
+      recommendation: 'ДЕФЕКТ: Dropdown/Autocomplete должен отображаться. Создать багрепорт.'
+    
+    # Неправильные значения счётчиков/текстовых полей - стабильно показывают неверное значение
+    - pattern: 'Element contains text.*Difference in substring.*Expected.*Actual.*was'
+      category: 'Incorrect Display Value'
+      priority: 'critical'
+      recommendation: 'ДЕФЕКТ: Элемент отображает неправильное значение. Создать багрепорт.'
+    
+    # Boolean мисматч - функциональность возвращает неправильное значение
+    - pattern: 'Checking if\s*"(true|false)"\s*is equal to\s*"(true|false)".*Expected.*Actual'
+      category: 'Incorrect Boolean Value'
+      priority: 'critical'
+      recommendation: 'ДЕФЕКТ: Проверка возвращает неправильное значение. Создать багрепорт.'
+    
+    # Счётчики/индикаторы не обновляются - ТОЛЬКО для COUNTER/FILTER COUNT
+    - pattern: '(?:counter|filter[- ]count|indicator).*(?:not.*(?:change|update)|(?:is|equal to).*\d+.*but was.*\d+)'
+      category: 'Counter Not Updated'
+      priority: 'critical'
+      recommendation: 'ДЕФЕКТ: Счётчик/индикатор должен обновляться. Создать багрепорт.'
+    
+    # Database/API errors
+    - pattern: 'SQLException|Database.*error|Failed to execute SQL'
+      category: 'Database Error'
+      priority: 'critical'
+      recommendation: 'ДЕФЕКТ: Ошибка БД. Проверить данные и SQL запросы.'
+    
+    - pattern: 'Response status code.*is equal to.*but was|REST API.*failed'
+      category: 'API Error'
+      priority: 'critical'
+      recommendation: 'ДЕФЕКТ: API вернул некорректный статус.'
+
+  # Возможные дефекты - требуют дополнительной проверки
+  possible_defects:
+    # VIVIDUS - общий timeout (НЕ dropdown/autocomplete!)
+    - pattern: '(?!.*(dropdown|autocomplete|search.*autocomplete)).*Expected condition failed.*waiting for visibility'
+      category: 'Timeout - Element Not Visible'
+      priority: 'medium'
+      recommendation: 'Проверить: 1) Реально ли элемент появляется? 2) Достаточно ли времени? 3) Корректен ли локатор?'
+    
+    # Timeout без явных признаков проблем теста
+    - pattern: 'Timed out waiting|timeout.*waiting for|element.*does not appear in'
+      category: 'Timeout - Requires Investigation'
+      priority: 'medium'
+      recommendation: 'Проверить: 1) Реально ли элемент появляется? 2) Достаточно ли времени ожидания? 3) Корректен ли локатор?'
+    
+    # Wait condition не выполнен
+    - pattern: 'Wait condition.*has not been met|Element state.*was not reached'
+      category: 'Wait Condition Not Met'
+      priority: 'medium'
+      recommendation: 'Проверить логику теста и поведение приложения'
+    
+    # Element count mismatch - может быть как баг, так и проблема теста
+    - pattern: 'number of elements found by.*is equal to `\d+`.*but was `\d+`'
+      category: 'Element Count Mismatch'
+      priority: 'medium'
+      recommendation: 'Проверить: изменились ли данные или это баг отображения?'
+
+  # 100% Проблемы тестов - явные ошибки в тестовых сценариях
+  definite_test_issues:
+    # VIVIDUS - объект null (часто отсутствует wait перед действием)
+    - pattern: 'The (?:input value|object) (?:to pass to the wait condition )?(?:is null|\[The object is null\])|object is null'
+      category: 'Null Object - Missing Wait'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Объект null. Добавить ожидание готовности элемента перед действием.'
+    
+    # VIVIDUS baseline для другого браузера - ПРИОРИТЕТ 1
+    - pattern: 'baseline.*name.*firefox.*(?=.*edge)|baseline.*name.*chrome.*(?=.*firefox)|baseline.*name.*edge.*(?=.*chrome)'
+      category: 'Wrong Browser Baseline'
+      priority: 'low'
+      recommendation: 'ОШИБКА ТЕСТА: Используется baseline для другого браузера. Создать baseline для текущего браузера.'
+    
+    # JavaScript ошибки в тесте - ПРИОРИТЕТ 2  
+    - pattern: 'javascript.*(?:error|null|undefined)|querySelector.*null|getBoundingClientRect.*(?:null|undefined)|ReferenceError|TypeError.*javascript'
+      category: 'JavaScript Execution Error'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Ошибка в JavaScript коде. Проверить селекторы и логику скрипта.'
+    
+    # Element не найден в текущем фрейме - ПРИОРИТЕТ 3
+    - pattern: 'Element to set context is not found.*current frame|not found.*current frame|switch.*frame.*failed'
+      category: 'Frame Context Issue'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Элемент в другом фрейме. Добавить переключение контекста на нужный фрейм.'
+    
+    # Проблемы с фичами/правами пользователя
+    - pattern: 'feature.*not.*enabled|feature.*missing|user does not have feature'
+      category: 'Missing Feature Flag'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Пользователю не назначена требуемая фича. Проверить prerequisites.'
+    
+    # Проблемы с тестовыми данными
+    - pattern: 'expected document.*but was|test data.*changed|document.*not found in list'
+      category: 'Test Data Changed'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Изменились тестовые данные. Обновить тест под актуальные данные.'
+    
+    # Неправильный baseline для визуальных тестов
+    - pattern: 'baseline.*firefox.*edge|baseline.*chrome.*firefox|baseline for.*browser'
+      category: 'Wrong Visual Baseline'
+      priority: 'low'
+      recommendation: 'ОШИБКА ТЕСТА: Используется baseline для другого браузера. Создать baseline для текущего браузера.'
+    
+    - pattern: 'baseline with name.*does not match|Visual check failed|VIVIDUS_VISUAL_CHECK'
+      category: 'Visual Regression'
+      priority: 'low'
+      recommendation: 'Проверить: реальное изменение UI или нужно обновить baseline?'
+    
+    # JavaScript ошибки в тесте - ПРИОРИТЕТ 2  
+    - pattern: 'javascript.*(?:error|null|undefined)|querySelector.*null|getBoundingClientRect.*(?:null|undefined)|ReferenceError|TypeError.*javascript'
+      category: 'JavaScript Execution Error'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Ошибка в JavaScript коде. Проверить селекторы и логику скрипта.'
+    
+    # Element не найден в текущем фрейме - ПРИОРИТЕТ 3
+    - pattern: 'Element to set context is not found.*current frame|not found.*current frame|switch.*frame.*failed'
+      category: 'Frame Context Issue'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Элемент в другом фрейме. Добавить переключение контекста на нужный фрейм.'
+    
+    # Search context не установлен
+    - pattern: 'Search context is not set|No search context|Reset context'
+      category: 'Context Management Issue'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Проблема с контекстом поиска. Проверить последовательность шагов.'
+    
+    # VIVIDUS locator issues
+    - pattern: 'NoSuchElementException|Unable to locate element|InvalidSelectorException|Invalid xpath expression'
+      category: 'Invalid Locator'
+      priority: 'low'
+      recommendation: 'ОШИБКА ТЕСТА: Некорректный локатор. Обновить локатор на актуальный.'
+    
+    - pattern: 'Locator.*is ambiguous|More than one element found'
+      category: 'Ambiguous Locator'
+      priority: 'low'
+      recommendation: 'ОШИБКА ТЕСТА: Локатор не уникален. Сделать локатор более специфичным.'
+    
+    # VIVIDUS stale element
+    - pattern: 'StaleElementReferenceException|element is not attached|Element reference is stale'
+      category: 'Synchronization Issue'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Проблема синхронизации. Добавить повторный поиск элемента или wait.'
+    
+    # VIVIDUS variables
+    - pattern: 'Variable.*not found|VariableNotFoundException|Variable.*is not initialized|ExpressionParsingException'
+      category: 'Test Data Issue'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Переменная не инициализирована. Проверить логику теста.'
+    
+    # VIVIDUS composite steps
+    - pattern: 'Step.*is not found|Composite step.*not found|No step definition found|Ambiguous step'
+      category: 'Missing Step Definition'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Отсутствует определение шага. Добавить composite step.'
+    
+    # VIVIDUS resources
+    - pattern: 'Resource.*not found|FileNotFoundException|unable to read|File does not exist'
+      category: 'Missing Test Resource'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Отсутствует файл ресурса. Добавить файл в проект.'
+    
+    # VIVIDUS configuration
+    - pattern: 'Property.*is not set|Configuration property.*not found|Invalid property value'
+      category: 'Configuration Issue'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Проблема с конфигурацией. Проверить properties файлы.'
+    
+    # Browser/WebDriver
+    - pattern: 'WebDriverException|Browser.*crashed|ChromeDriver|GeckoDriver|Session not created'
+      category: 'Browser/Driver Issue'
+      priority: 'medium'
+      recommendation: 'ОКРУЖЕНИЕ: Проблема с браузером/драйвером. Перезапустить тест.'
+    
+    # Network issues
+    - pattern: 'ConnectionRefusedError|Connection refused|Network.*error|Connection timed out'
+      category: 'Environment/Network Issue'
+      priority: 'medium'
+      recommendation: 'ОКРУЖЕНИЕ: Проблема сети. Проверить доступность окружения.'
+    
+    # Null pointer errors
+    - pattern: 'NullPointerException|Cannot invoke.*on null|null reference'
+      category: 'Null Pointer - Test Logic Error'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Null pointer. Добавить проверку на существование объекта.'
+    
+    # VIVIDUS context issues
+    - pattern: 'No search context|Search context is not set|Reset context.*but context is'
+      category: 'Context Management Issue'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Проблема с контекстом поиска. Проверить последовательность шагов.'
+    
+    # VIVIDUS table transformers
+    - pattern: 'Table transformer.*failed|Unable to transform table|Invalid table parameter'
+      category: 'Table Transformer Error'
+      priority: 'medium'
+      recommendation: 'ОШИБКА ТЕСТА: Некорректные параметры таблицы. Проверить Examples.'
+
+# VIVIDUS-специфичные настройки
+settings:
+  default_priority: 'medium'
+  verbose_logging: false
+  error_preview_length: 150
+  
+  # Паттерны для игнорирования (known flaky issues)
+  ignore_patterns:
+    - 'ChromeDriver was started successfully'
+    - 'Debugger attached'
+  
+  # Дополнительные маркеры для высокого приоритета
+  high_priority_keywords:
+    - 'critical'
+    - 'blocker'
+    - 'production'
+    - 'regression'

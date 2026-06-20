@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+pip-log.txt
+pip-delete-this-directory.txt
+.pytest_cache/
+
+# Playwright
+.playwright/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Output
+*.html
+test-analysis-report.html
+test-analysis-*.json
+
+# Build artifacts
+build/
+dist/
+*.spec.bak
+installer_output/
+icon_preview.png
+
+# Logs
+logs/

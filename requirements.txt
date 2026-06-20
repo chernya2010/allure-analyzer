@@ -1,0 +1,10 @@
+# Зависимости для Allure Test Failure Analyzer
+
+# Playwright для web scraping
+playwright==1.40.0
+
+# YAML для конфигурации
+PyYAML==6.0.1
+
+# Установка после установки пакетов:
+# python -m playwright install chromium
